@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Strict single-email authorization gate (verified Google email only)
+    function isAuthorizedAccount() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'a1retailco00@gmail.com';
+    }
+
+    function isValidStatementCustomization(data) {
+      return data.keys().hasAll(['companyId', 'statementId', 'period', 'updatedAt'])
+        && data.keys().hasOnly([
+          'companyId',
+          'statementId',
+          'period',
+          'startDate',
+          'endDate',
+          'beginningBalance',
+          'endingBalance',
+          'totalDeposits',
+          'totalWithdrawals',
+          'depositCount',
+          'withdrawalCount',
+          'policyNotice',
+          'lastPageDisclosures',
+          'pageCount',
+          'transactionsCount',
+          'updatedAt'
+        ])
+        && data.companyId is string && data.companyId.size() >= 1 && data.companyId.size() <= 64 && data.companyId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.statementId is string && data.statementId.size() >= 1 && data.statementId.size() <= 128
+        && data.period is string && data.period.size() >= 1 && data.period.size() <= 160
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 32))
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 32))
+        && (!('beginningBalance' in data) || data.beginningBalance is number)
+        && (!('endingBalance' in data) || data.endingBalance is number)
+        && (!('totalDeposits' in data) || data.totalDeposits is number)
+        && (!('totalWithdrawals' in data) || data.totalWithdrawals is number)
+        && (!('depositCount' in data) || (data.depositCount is int && data.depositCount >= 0))
+        && (!('withdrawalCount' in data) || (data.withdrawalCount is int && data.withdrawalCount >= 0))
+        && (!('policyNotice' in data) || (data.policyNotice is string && data.policyNotice.size() <= 2000))
+        && (!('lastPageDisclosures' in data) || (data.lastPageDisclosures is string && data.lastPageDisclosures.size() <= 4000))
+        && (!('pageCount' in data) || (data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 20))
+        && (!('transactionsCount' in data) || (data.transactionsCount is int && data.transactionsCount >= 0));
+    }
+
+    match /customStatements/{statementId} {
+      allow get: if isAuthorizedAccount() && isValidId(statementId);
+      allow list: if isAuthorizedAccount();
+      allow create: if isAuthorizedAccount()
+        && isValidId(statementId)
+        && isValidStatementCustomization(incoming());
+      allow update: if isAuthorizedAccount()
+        && isValidId(statementId)
+        && isValidStatementCustomization(incoming())
+        && incoming().companyId == existing().companyId
+        && incoming().statementId == existing().statementId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'period',
+          'startDate',
+          'endDate',
+          'beginningBalance',
+          'endingBalance',
+          'totalDeposits',
+          'totalWithdrawals',
+          'depositCount',
+          'withdrawalCount',
+          'policyNotice',
+          'lastPageDisclosures',
+          'pageCount',
+          'transactionsCount',
+          'updatedAt'
+        ]);
+      allow delete: if isAuthorizedAccount() && isValidId(statementId);
+    }
+  }
+}
