@@ -1,0 +1,34 @@
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  maxInstances: 1
+  minInstances: 0
+env:
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+    availability:
+      - RUNTIME
+  - variable: SQL_HOST
+    secret: SQL_HOST
+    availability:
+      - RUNTIME
+  - variable: SQL_DB_NAME
+    secret: SQL_DB_NAME
+    availability:
+      - RUNTIME
+  - variable: SQL_USER
+    secret: SQL_USER
+    availability:
+      - RUNTIME
+  - variable: SQL_PASSWORD
+    secret: SQL_PASSWORD
+    availability:
+      - RUNTIME
+  - variable: SQL_ADMIN_USER
+    secret: SQL_ADMIN_USER
+    availability:
+      - RUNTIME
+  - variable: SQL_ADMIN_PASSWORD
+    secret: SQL_ADMIN_PASSWORD
+    availability:
+      - RUNTIME
